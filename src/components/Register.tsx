@@ -5,7 +5,7 @@ export default function Register({ onRegistered }: { onRegistered: (participant:
   const [name, setName] = useState('')
   const [token, setToken] = useState('')
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<any | null>(null)
 
   async function submit(e: any) {
     e.preventDefault()
@@ -15,7 +15,13 @@ export default function Register({ onRegistered }: { onRegistered: (participant:
       const participant = await api.postParticipant(token, { name })
       onRegistered(participant, token)
     } catch (err: any) {
-      setError(typeof err === 'string' ? err : err?.message || JSON.stringify(err))
+      // err may include status and body from api.handleResponse
+      const info = {
+        message: err?.message || String(err),
+        status: err?.status,
+        body: err?.body || null
+      }
+      setError(info)
     } finally { setLoading(false) }
   }
 
@@ -33,7 +39,13 @@ export default function Register({ onRegistered }: { onRegistered: (participant:
         </div>
         <button disabled={loading}>{loading? 'Registrando...':'Registrar'}</button>
       </form>
-      {error && <div style={{color:'red'}}>{error}</div>}
+      {error && (
+        <div style={{color:'red'}}>
+          <div><strong>Error:</strong> {error.message}</div>
+          {error.status && <div><strong>Status:</strong> {error.status}</div>}
+          {error.body && <pre style={{whiteSpace:'pre-wrap',fontSize:12}}>{typeof error.body === 'string'? error.body : JSON.stringify(error.body, null, 2)}</pre>}
+        </div>
+      )}
     </div>
   )
 }
